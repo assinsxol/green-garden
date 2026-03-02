@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جرين جاردن - النظام المالي المتكامل</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #64748b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #f1f5f9;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 20px;
+            color: #1e293b;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; }
+        h2 { text-align: center; color: #0f172a; margin-bottom: 25px; }
+
+        .navbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        .navbar button {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #e2e8f0;
+            font-weight: 500;
+            transition: 0.3s;
+        }
+
+        .navbar button.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+        }
+
+        .totalBox {
+            background: var(--card-bg);
+            padding: 15px 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border-right: 5px solid var(--primary);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .addBtn {
+            background: var(--success);
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-bottom: 20px;
+            width: 100%;
+            font-size: 1rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            position: relative;
+        }
+
+        .card img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            cursor: pointer;
+        }
+
+        .card-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 8px; color: var(--primary); }
+        .info-row { margin-bottom: 5px; font-size: 0.9rem; }
+        .label { color: #64748b; font-weight: 500; }
+
+        .actions {
+            margin-top: 15px;
+            display: flex;
+            gap: 8px;
+            border-top: 1px solid #f1f5f9;
+            padding-top: 12px;
+        }
+
+        .btn-edit { background: #dbeafe; color: var(--primary); border: none; padding: 7px 12px; border-radius: 6px; cursor: pointer; flex: 1; }
+        .btn-delete { background: #fee2e2; color: var(--danger); border: none; padding: 7px 12px; border-radius: 6px; cursor: pointer; flex: 1; }
+
+        .location-link {
+            display: inline-block;
+            background: #f0f9ff;
+            color: var(--primary);
+            padding: 5px 10px;
+            border-radius: 15px;
+            text-decoration: none;
+            font-size: 0.8rem;
+            margin-top: 5px;
+            border: 1px solid var(--primary);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modalBox {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+
+        .save-btn { background: var(--success); color: white; border: none; padding: 10px; border-radius: 8px; cursor: pointer; width: 65%; }
+        .cancel-btn { background: var(--secondary); color: white; border: none; padding: 10px; border-radius: 8px; cursor: pointer; width: 30%; }
+
+        .status-red { color: var(--danger); font-weight: bold; }
+        .status-green { color: var(--success); font-weight: bold; }
+        .emp-name { font-weight: bold; cursor: pointer; color: var(--primary); font-size: 1.1rem; }
+        .details-pane { display: none; margin-top: 10px; padding: 10px; background: #f8fafc; border-radius: 8px; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🌿 جرين جاردن - النظام المالي</h2>
+
+    <div class="navbar">
+        <button onclick="switchPage('invoices')" id="btn-invoices" class="active">الفواتير</button>
+        <button onclick="switchPage('owner')" id="btn-owner">مبالغ صاحب المشروع</button>
+        <button onclick="switchPage('clientsMoney')" id="btn-clientsMoney">المبالغ الواردة من الزبائن</button>
+        <button onclick="switchPage('clients')" id="btn-clients">أماكن العملاء</button>
+        <button onclick="switchPage('employees')" id="btn-employees">الموظفين</button>
+    </div>
+
+    <div class="totalBox">
+        <span>إجمالي هذه الصفحة:</span>
+        <span id="totalDisplay">0 درهم</span>
+    </div>
+
+    <button class="addBtn" onclick="openModal()">+ إضافة جديد</button>
+
+    <div id="contentGrid" class="grid"></div>
+</div>
+
+<div class="modal" id="modal">
+    <div class="modalBox">
+        <h3 id="modalTitle">إضافة بيانات</h3>
+        <div id="formFields"></div>
+        <div style="display: flex; gap: 10px;">
+            <button onclick="saveData()" class="save-btn">حفظ</button>
+            <button onclick="closeModal()" class="cancel-btn">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentPage = 'invoices';
+    let editId = null;
+
+    const defaultInvoices = [
+        { id: 1, place: 'أدنوك', amount: 120, date: '2026-01-31', time: '09:39', details: 'بنزين', img: 'https://mrkzgulfup.com/uploads/177089457433314.jpeg', payment: 'كاش' },
+        { id: 2, place: 'أدنوك', amount: 50, date: '2026-02-11', time: '17:47', details: 'بنزين', img: 'https://mrkzgulfup.com/uploads/1770894574309813.jpeg', payment: 'بطاقة' }
+    ];
+
+    // تكوين الحقول لكل صفحة (إضافة img لـ owner و clients)
+    const pageConfig = {
+        invoices: { fields: ['place', 'amount', 'payment', 'date', 'time', 'details', 'img'] },
+        owner: { fields: ['place', 'amount', 'payment', 'date', 'time', 'details', 'img'] },
+        clientsMoney: { fields: ['place', 'amount', 'payment', 'date', 'time', 'details', 'img'] },
+        clients: { fields: ['name', 'phone', 'location', 'amount', 'notes', 'img'] },
+        employees: { fields: ['name', 'due', 'received', 'payment', 'workdays', 'absent', 'notes'] }
+    };
+
+    function loadData(page) {
+        const data = localStorage.getItem('gg_' + page);
+        if (data) return JSON.parse(data);
+        return page === 'invoices' ? defaultInvoices : [];
+    }
+
+    function switchPage(page) {
+        currentPage = page;
+        document.querySelectorAll('.navbar button').forEach(b => b.classList.remove('active'));
+        document.getElementById('btn-' + page).classList.add('active');
+        render();
+    }
+
+    function render() {
+        const data = loadData(currentPage);
+        const grid = document.getElementById('contentGrid');
+        let total = 0;
+        grid.innerHTML = '';
+
+        data.forEach(item => {
+            if (currentPage === 'employees') total += (Number(item.due) || 0);
+            else total += (Number(item.amount) || 0);
+
+            const card = document.createElement('div');
+            card.className = 'card';
+            
+            let content = '';
+            // عرض الصورة في كل الصفحات ما عدا الموظفين
+            if (item.img && currentPage !== 'employees') {
+                content += `<img src="${item.img}" onclick="window.open('${item.img}')" onerror="this.style.display='none'">`;
+            }
+
+            if (currentPage === 'employees') {
+                const bal = (Number(item.due) || 0) - (Number(item.received) || 0);
+                content += `
+                    <div class="emp-name" onclick="toggleDetails(${item.id})">${item.name || ''} ▾</div>
+                    <div class="info-row" style="margin-top:5px">المتبقي: <span class="${bal > 0 ? 'status-red' : 'status-green'}">${bal} درهم</span></div>
+                    <div class="details-pane" id="det-${item.id}">
+                        <div class="info-row"><span class="label">المستحق:</span> ${item.due || 0}</div>
+                        <div class="info-row"><span class="label">المستلم:</span> ${item.received || 0}</div>
+                        <div class="info-row"><span class="label">الدفع:</span> ${item.payment || ''}</div>
+                        <div class="info-row"><span class="label">أيام الدوام:</span> ${item.workdays || 0}</div>
+                        <div class="info-row"><span class="label">ملاحظات:</span> ${item.notes || ''}</div>
+                    </div>`;
+            } else {
+                content += `
+                    <div class="card-title">${item.place || item.name || ''}</div>
+                    ${item.amount ? `<div class="info-row"><span class="label">المبلغ:</span> ${item.amount} درهم</div>` : ''}
+                    ${item.payment ? `<div class="info-row"><span class="label">طريقة الدفع:</span> ${item.payment}</div>` : ''}
+                    ${item.date ? `<div class="info-row"><span class="label">التاريخ:</span> ${item.date} ${item.time || ''}</div>` : ''}
+                    ${item.details || item.notes ? `<div class="info-row"><span class="label">التفاصيل:</span> ${item.details || item.notes}</div>` : ''}
+                    ${item.location ? `<a href="${item.location}" target="_blank" class="location-link">📍 فتح الموقع</a>` : ''}
+                `;
+            }
+
+            content += `
+                <div class="actions">
+                    <button class="btn-edit" onclick="editItem(${item.id})">تعديل</button>
+                    <button class="btn-delete" onclick="deleteItem(${item.id})">حذف</button>
+                </div>`;
+            
+            card.innerHTML = content;
+            grid.appendChild(card);
+        });
+
+        document.getElementById('totalDisplay').innerText = total + ' درهم';
+    }
+
+    function openModal(id = null) {
+        editId = id;
+        const config = pageConfig[currentPage];
+        const data = id ? loadData(currentPage).find(i => i.id == id) : {};
+        
+        document.getElementById('modalTitle').innerText = id ? 'تعديل البيانات' : 'إضافة جديد';
+        const area = document.getElementById('formFields');
+        area.innerHTML = '';
+
+        config.fields.forEach(f => {
+            if (f === 'payment') {
+                area.innerHTML += `<select id="inp-${f}"><option value="كاش" ${data[f]=='كاش'?'selected':''}>كاش</option><option value="بطاقة" ${data[f]=='بطاقة'?'selected':''}>بطاقة</option></select>`;
+            } else if (f === 'notes' || f === 'details') {
+                area.innerHTML += `<textarea id="inp-${f}" placeholder="${getLabel(f)}">${data[f] || ''}</textarea>`;
+            } else {
+                let type = (f === 'amount' || f === 'due' || f === 'received' || f === 'workdays') ? 'number' : (f === 'date' ? 'date' : (f === 'time' ? 'time' : 'text'));
+                let val = data[f] || '';
+                if (!id && f === 'date') val = new Date().toISOString().split('T')[0];
+                area.innerHTML += `<input type="${type}" id="inp-${f}" placeholder="${getLabel(f)}" value="${val}">`;
+            }
+        });
+        document.getElementById('modal').style.display = 'flex';
+    }
+
+    // إصلاح دالة التعديل لتستقبل الـ ID وتفتح المودال
+    function editItem(id) {
+        openModal(id);
+    }
+
+    function saveData() {
+        const data = loadData(currentPage);
+        const config = pageConfig[currentPage];
+        const obj = { id: editId || Date.now() };
+
+        config.fields.forEach(f => {
+            obj[f] = document.getElementById('inp-' + f).value;
+        });
+
+        if (editId) {
+            const idx = data.findIndex(i => i.id == editId);
+            data[idx] = obj;
+        } else {
+            data.push(obj);
+        }
+
+        localStorage.setItem('gg_' + currentPage, JSON.stringify(data));
+        closeModal();
+        render();
+    }
+
+    function deleteItem(id) {
+        if (confirm('هل تريد الحذف؟')) {
+            let data = loadData(currentPage);
+            data = data.filter(i => i.id != id);
+            localStorage.setItem('gg_' + currentPage, JSON.stringify(data));
+            render();
+        }
+    }
+
+    function closeModal() { document.getElementById('modal').style.display = 'none'; }
+    function toggleDetails(id) {
+        const el = document.getElementById('det-' + id);
+        el.style.display = el.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function getLabel(f) {
+        const labels = { place: 'الجهة/المكان', amount: 'المبلغ/التكلفة', date: 'التاريخ', time: 'الوقت', details: 'تفاصيل', img: 'رابط الصورة', name: 'الاسم', phone: 'الهاتف', location: 'رابط اللوكيشن', due: 'المستحق', received: 'المستلم', workdays: 'الدوام', notes: 'ملاحظات' };
+        return labels[f] || f;
+    }
+
+    render();
+</script>
+</body>
+</html>
