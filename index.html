@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>جرين جاردن - النظام المالي المتكامل</title>
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.1.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.1.1/firebase-database-compat.js"></script>
+
     <style>
         :root {
             --primary: #2563eb;
@@ -168,7 +172,7 @@
 <body>
 
 <div class="container">
-    <h2>🌿 جرين جاردن - النظام المالي</h2>
+    <h2>🌿 جرين جاردن - النظام المالي الموحد</h2>
 
     <div class="navbar">
         <button onclick="switchPage('invoices')" id="btn-invoices" class="active">الفواتير</button>
@@ -180,7 +184,7 @@
 
     <div class="totalBox">
         <span>إجمالي هذه الصفحة:</span>
-        <span id="totalDisplay">0 درهم</span>
+        <span id="totalDisplay">جاري التحميل...</span>
     </div>
 
     <button class="addBtn" onclick="openModal()">+ إضافة جديد</button>
@@ -193,22 +197,32 @@
         <h3 id="modalTitle">إضافة بيانات</h3>
         <div id="formFields"></div>
         <div style="display: flex; gap: 10px;">
-            <button onclick="saveData()" class="save-btn">حفظ</button>
+            <button onclick="saveToFirebase()" class="save-btn">حفظ</button>
             <button onclick="closeModal()" class="cancel-btn">إلغاء</button>
         </div>
     </div>
 </div>
 
 <script>
+    // 1. إعدادات فيربايس الخاصة بك
+    const firebaseConfig = {
+        apiKey: "AIzaSyCIklLNxlPZrZrn8SxLIO6RenqHCkG0J4U",
+        authDomain: "green-garden-33e57.firebaseapp.com",
+        databaseURL: "https://green-garden-33e57-default-rtdb.firebaseio.com/",
+        projectId: "green-garden-33e57",
+        storageBucket: "green-garden-33e57.firebasestorage.app",
+        messagingSenderId: "470119416183",
+        appId: "1:470119416183:web:68be7b6250c895407b2172"
+    };
+
+    // 2. تشغيل فيربايس
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
     let currentPage = 'invoices';
     let editId = null;
+    let allData = {}; // لتخزين البيانات محلياً للمزامنة
 
-    const defaultInvoices = [
-        { id: 1, place: 'أدنوك', amount: 120, date: '2026-01-31', time: '09:39', details: 'بنزين', img: 'https://mrkzgulfup.com/uploads/177089457433314.jpeg', payment: 'كاش' },
-        { id: 2, place: 'أدنوك', amount: 50, date: '2026-02-11', time: '17:47', details: 'بنزين', img: 'https://mrkzgulfup.com/uploads/1770894574309813.jpeg', payment: 'بطاقة' }
-    ];
-
-    // تكوين الحقول لكل صفحة (إضافة img لـ owner و clients)
     const pageConfig = {
         invoices: { fields: ['place', 'amount', 'payment', 'date', 'time', 'details', 'img'] },
         owner: { fields: ['place', 'amount', 'payment', 'date', 'time', 'details', 'img'] },
@@ -217,10 +231,12 @@
         employees: { fields: ['name', 'due', 'received', 'payment', 'workdays', 'absent', 'notes'] }
     };
 
-    function loadData(page) {
-        const data = localStorage.getItem('gg_' + page);
-        if (data) return JSON.parse(data);
-        return page === 'invoices' ? defaultInvoices : [];
+    // 3. دالة جلب البيانات من فيربايس فور حدوث أي تغيير
+    function listenToData() {
+        db.ref('green-garden').on('value', (snapshot) => {
+            allData = snapshot.val() || {};
+            render();
+        });
     }
 
     function switchPage(page) {
@@ -231,12 +247,13 @@
     }
 
     function render() {
-        const data = loadData(currentPage);
         const grid = document.getElementById('contentGrid');
+        const pageData = allData[currentPage] || {};
         let total = 0;
         grid.innerHTML = '';
 
-        data.forEach(item => {
+        Object.keys(pageData).forEach(key => {
+            const item = pageData[key];
             if (currentPage === 'employees') total += (Number(item.due) || 0);
             else total += (Number(item.amount) || 0);
 
@@ -244,7 +261,6 @@
             card.className = 'card';
             
             let content = '';
-            // عرض الصورة في كل الصفحات ما عدا الموظفين
             if (item.img && currentPage !== 'employees') {
                 content += `<img src="${item.img}" onclick="window.open('${item.img}')" onerror="this.style.display='none'">`;
             }
@@ -252,9 +268,9 @@
             if (currentPage === 'employees') {
                 const bal = (Number(item.due) || 0) - (Number(item.received) || 0);
                 content += `
-                    <div class="emp-name" onclick="toggleDetails(${item.id})">${item.name || ''} ▾</div>
+                    <div class="emp-name" onclick="toggleDetails('${key}')">${item.name || ''} ▾</div>
                     <div class="info-row" style="margin-top:5px">المتبقي: <span class="${bal > 0 ? 'status-red' : 'status-green'}">${bal} درهم</span></div>
-                    <div class="details-pane" id="det-${item.id}">
+                    <div class="details-pane" id="det-${key}">
                         <div class="info-row"><span class="label">المستحق:</span> ${item.due || 0}</div>
                         <div class="info-row"><span class="label">المستلم:</span> ${item.received || 0}</div>
                         <div class="info-row"><span class="label">الدفع:</span> ${item.payment || ''}</div>
@@ -274,8 +290,8 @@
 
             content += `
                 <div class="actions">
-                    <button class="btn-edit" onclick="editItem(${item.id})">تعديل</button>
-                    <button class="btn-delete" onclick="deleteItem(${item.id})">حذف</button>
+                    <button class="btn-edit" onclick="openModal('${key}')">تعديل</button>
+                    <button class="btn-delete" onclick="deleteFromFirebase('${key}')">حذف</button>
                 </div>`;
             
             card.innerHTML = content;
@@ -288,7 +304,7 @@
     function openModal(id = null) {
         editId = id;
         const config = pageConfig[currentPage];
-        const data = id ? loadData(currentPage).find(i => i.id == id) : {};
+        const data = id ? (allData[currentPage][id]) : {};
         
         document.getElementById('modalTitle').innerText = id ? 'تعديل البيانات' : 'إضافة جديد';
         const area = document.getElementById('formFields');
@@ -309,42 +325,32 @@
         document.getElementById('modal').style.display = 'flex';
     }
 
-    // إصلاح دالة التعديل لتستقبل الـ ID وتفتح المودال
-    function editItem(id) {
-        openModal(id);
-    }
-
-    function saveData() {
-        const data = loadData(currentPage);
+    // 4. دالة الحفظ في فيربايس
+    function saveToFirebase() {
         const config = pageConfig[currentPage];
-        const obj = { id: editId || Date.now() };
-
+        const obj = {};
         config.fields.forEach(f => {
             obj[f] = document.getElementById('inp-' + f).value;
         });
 
         if (editId) {
-            const idx = data.findIndex(i => i.id == editId);
-            data[idx] = obj;
+            db.ref('green-garden/' + currentPage + '/' + editId).set(obj);
         } else {
-            data.push(obj);
+            db.ref('green-garden/' + currentPage).push(obj);
         }
 
-        localStorage.setItem('gg_' + currentPage, JSON.stringify(data));
         closeModal();
-        render();
     }
 
-    function deleteItem(id) {
-        if (confirm('هل تريد الحذف؟')) {
-            let data = loadData(currentPage);
-            data = data.filter(i => i.id != id);
-            localStorage.setItem('gg_' + currentPage, JSON.stringify(data));
-            render();
+    // 5. دالة الحذف من فيربايس
+    function deleteFromFirebase(id) {
+        if (confirm('هل تريد الحذف نهائياً؟')) {
+            db.ref('green-garden/' + currentPage + '/' + id).remove();
         }
     }
 
     function closeModal() { document.getElementById('modal').style.display = 'none'; }
+    
     function toggleDetails(id) {
         const el = document.getElementById('det-' + id);
         el.style.display = el.style.display === 'block' ? 'none' : 'block';
@@ -355,7 +361,8 @@
         return labels[f] || f;
     }
 
-    render();
+    // بدء الاستماع للبيانات فور تشغيل الموقع
+    listenToData();
 </script>
 </body>
 </html>
